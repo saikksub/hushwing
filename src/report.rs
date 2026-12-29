@@ -67,8 +67,9 @@ impl Facts {
             isolate_db: 40.0,
             isolate_model: Some(if phone_quality(&self.mono, a.rate) { Model::Phone } else { Model::Full }),
             noise_samples: quiet_spots(&self.level, &self.trace, self.floor),
+            echo_db: 12.0,
+            tone: 1.0,
             deess_db: 3.0,
-            clarity_db: 2.0,
             compress_ratio: 2.0,
             loudness_lufs: Some(-16.0),
             ..Default::default()

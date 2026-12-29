@@ -1,52 +1,36 @@
 //! Softens room echo by predicting the late echo from the sound just before it (Lebart 2001).
-use super::{db, denoise::fft_size};
+use super::{db, denoise::fft_size, stft};
 use crate::audio::Audio;
-use realfft::{RealFftPlanner, num_complex::Complex};
-use std::f64::consts::PI;
 
-/// `secs` is how long the room takes to fall silent (RT60): 0.3 small room, 0.6 large, 1+ hall.
+/// Fading time that scored best in real homes and offices.
+pub const SECS: f64 = 0.3;
+
+/// `secs` is how fast the echo is taken to fade.
 pub fn reduce(a: &mut Audio, reduce_db: f64, secs: f64) {
-    let n = fft_size(a.rate);
-    let (hop, len) = (n / 4, a.len());
-    let win: Vec<f32> = (0..n).map(|i| (0.5 - 0.5 * (2.0 * PI * i as f64 / n as f64).cos()).sqrt() as f32).collect();
-    let mut planner = RealFftPlanner::<f32>::new();
-    let (fwd, inv) = (planner.plan_fft_forward(n), planner.plan_fft_inverse(n));
-    // Sound older than 50 ms is echo. By then it has faded by this much.
-    let delay = (0.05 * a.rate as f64 / hop as f64).round().max(1.0) as usize;
+    let n = 2 * fft_size(a.rate);
+    let hop = n / 4;
+    // Sound older than 30 ms is echo. By then it has faded by this much.
+    let delay = (0.03 * a.rate as f64 / hop as f64).round().max(1.0) as usize;
     let fade = 10f64.powf(-6.0 * (delay * hop) as f64 / a.rate as f64 / secs);
     let floor = db(-reduce_db);
-    let (mut time, mut spec) = (vec![0f32; n], vec![Complex::new(0f32, 0.0); n / 2 + 1]);
     for c in &mut a.ch {
-        let mut out = vec![0f32; len];
         let mut past = vec![vec![0f64; n / 2 + 1]; delay];
+        let mut smooth = vec![0f64; n / 2 + 1];
         let mut gain = vec![1f64; n / 2 + 1];
-        for f in 0..=(len + n) / hop {
-            let start = (f * hop) as isize - n as isize;
-            for i in 0..n {
-                let j = start + i as isize;
-                time[i] = if j >= 0 { c.get(j as usize).copied().unwrap_or(0.0) * win[i] } else { 0.0 };
-            }
-            fwd.process(&mut time, &mut spec).unwrap();
+        let mut f = 0;
+        stft::each(c, n, |spec| {
             let old = &mut past[f % delay];
+            f += 1;
             for (k, z) in spec.iter_mut().enumerate() {
                 let p = z.norm_sqr() as f64;
                 let want = (1.0 - fade * old[k] / p.max(1e-12)).max(0.0).sqrt().max(floor);
                 gain[k] += (want - gain[k]) * 0.5;
                 // Smoothed, so the prediction does not jump with every frame.
-                old[k] = if p > old[k] { p } else { 0.3 * old[k] + 0.7 * p };
+                smooth[k] = if p > smooth[k] { p } else { 0.3 * smooth[k] + 0.7 * p };
+                old[k] = smooth[k];
                 *z *= gain[k] as f32;
             }
-            spec[0].im = 0.0;
-            spec[n / 2].im = 0.0;
-            inv.process(&mut spec, &mut time).unwrap();
-            for i in 0..n {
-                let j = start + i as isize;
-                if j >= 0 && (j as usize) < len {
-                    out[j as usize] += time[i] * win[i] / (2.0 * n as f32);
-                }
-            }
-        }
-        *c = out;
+        });
     }
 }
 

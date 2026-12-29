@@ -29,7 +29,8 @@ Edit `input-clean.plan.json`, then run `hushwing render input.wav input-clean.pl
 | A noise left beside a word | the same with `low_hz` and `high_hz`, covering only pitches with no voice lines, 15 to 25 dB |
 | Voice lines missing or thin after cleaning | lower `isolate_db` to 15 to 20 |
 | It still sounds noisy to the user | raise `isolate_db` up to 100 |
-| Words smear into the pause after them, or the user hears an echo | `"echo_db": 8`, `"echo_secs"`: 0.4 room, 0.8 large room, 1.5 hall |
+| The user still hears an echo | `"echo_db"` 16, `"echo_secs"` 0.4 to 0.6. More than that thins the voice |
+| Voice no longer sounds like the speaker | `"tone"` 0.5, or 0 to keep the original balance |
 | Flat line along the whole file | add its pitch to `hum_hz` |
 | "s" sounds harsh, or voice dull | `deess_db` up to 6, `clarity_db` up to 4 |
 
@@ -58,21 +59,23 @@ Leave out any you don't need. Filters always run in this order.
   "highpass_hz": 80,
   "isolate_model": "full",
   "isolate_db": 40,
-  "echo_db": 8,
-  "echo_secs": 0.5,
+  "echo_db": 12,
+  "echo_secs": 0.3,
   "noise_samples": [{"from": 0.0, "to": 0.9}],
   "denoise_db": 0,
   "voice_db": 0,
   "voice_fixes": [],
   "edits": [{"from": 5.94, "to": 6.18, "reduce_db": 60, "why": "bark"}],
   "deess_db": 3,
-  "clarity_db": 2,
+  "tone": 1,
+  "clarity_db": 0,
   "compress_ratio": 2,
   "loudness_lufs": -16
 }
 ```
 
 - `isolate_model`: `"full"` for normal recordings, `"phone"` when the picture is empty above 4000 Hz. The tool picks this itself.
+- `tone` (0 to 1) measures the voice and moves its low, middle and high balance towards natural speech. Normal differences between people are left alone.
 - `loudness_lufs`: -16 suits podcasts, -14 suits online video.
 - `denoise_db` (10 to 18) is maths-only cleaning for steady noise. Use it with `isolate_db` 0 when the sound to keep is not a voice. It needs `noise_samples`: at least 0.15 s of background only.
 - `voice_db` 12 makes `denoise_db` follow the traced voice in heavy noise. `voice_fixes` corrects the trace, for example `{"from": 0.3, "to": 0.7, "low_hz": 300, "high_hz": 400}`.

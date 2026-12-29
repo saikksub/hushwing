@@ -129,6 +129,7 @@ fn bad_plans_are_refused() {
         r#"{"voice_db":10}"#,
         r#"{"isolate_db":40}"#,
         r#"{"echo_db":90}"#,
+        r#"{"tone":2}"#,
         r#"{"voice_fixes":[{"from":0,"to":1,"low_hz":300,"high_hz":200}]}"#,
         r#"{"noise_samples":[{"from":0,"to":0.05}],"denoise_db":10}"#,
     ] {
