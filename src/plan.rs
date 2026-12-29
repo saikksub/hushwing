@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 pub struct Plan {
     pub repair_clipping: bool,
     pub repair_clicks: bool,
+    pub repair_pops: bool,
     pub highpass_hz: f64,
     pub hum_hz: Vec<f64>,
     pub isolate_db: f64,

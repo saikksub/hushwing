@@ -1,7 +1,7 @@
 //! Runs a plan: the filters, always in this order.
 use crate::{
     audio::{Audio, Res},
-    filters::{db, denoise, echo, eq, isolate, level, repair, tone},
+    filters::{db, denoise, echo, eq, isolate, level, pop, repair, tone},
     plan::Plan,
 };
 
@@ -20,6 +20,9 @@ pub fn render(mut a: Audio, p: &Plan) -> Res<(Audio, Audio)> {
             for (s, e) in repair::clicks(c, a.rate) {
                 repair::bridge(c, s, e);
             }
+        }
+        if p.repair_pops {
+            pop::soften(c, a.rate);
         }
         for &h in &p.hum_hz {
             eq::zero_phase(c, eq::notch(h, rate));

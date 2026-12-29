@@ -55,6 +55,7 @@ Leave out any you don't need. Filters always run in this order.
 {
   "repair_clipping": true,
   "repair_clicks": true,
+  "repair_pops": true,
   "hum_hz": [50, 150],
   "highpass_hz": 80,
   "isolate_model": "full",
@@ -75,6 +76,7 @@ Leave out any you don't need. Filters always run in this order.
 ```
 
 - `isolate_model`: `"full"` for normal recordings, `"phone"` when the picture is empty above 4000 Hz. The tool picks this itself.
+- `repair_pops` softens the thump of air from "p" and "b". `clean` turns it on only when it finds some.
 - `echo_db`: `clean` turns this on for normal recordings and leaves it off for `"phone"` ones.
 - `tone` (0 to 1) measures the voice and moves its low, middle and high balance towards natural speech. Normal differences between people are left alone.
 - `loudness_lufs`: -16 suits podcasts, -14 suits online video.

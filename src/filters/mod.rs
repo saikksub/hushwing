@@ -5,6 +5,7 @@ pub mod echo;
 pub mod eq;
 pub mod isolate;
 pub mod level;
+pub mod pop;
 pub mod repair;
 pub mod resample;
 pub mod stft;
