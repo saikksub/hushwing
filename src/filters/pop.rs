@@ -41,7 +41,7 @@ fn steps(x: &[f32], rate: u32) -> Vec<(usize, usize)> {
     all.sort_by(f64::total_cmp);
     // Quieter than 30 dB under loud speech, a thump goes unnoticed.
     let heard = (all.get(all.len() * 95 / 100).copied().unwrap_or(0.0) * 1e-3).max(1e-9);
-    let mut pops = vec![];
+    let mut pops: Vec<(usize, usize)> = vec![];
     let mut i = 0;
     while i < sub.len() {
         // Ten times the usual power is a burst. Steady hum and rumble never stand out like that.
@@ -58,7 +58,12 @@ fn steps(x: &[f32], rate: u32) -> Vec<(usize, usize)> {
         let most = |l: &[f64]| l.iter().copied().fold(0.0, f64::max);
         let mostly_deep = most(&sub[start..i]) > 0.3 * most(&full[start.saturating_sub(4)..(i + 4).min(full.len())]);
         if mostly_deep && (i - start) as f64 * 0.005 <= LONGEST {
-            pops.push((start.saturating_sub(3), (i + 3).min(sub.len())));
+            let (from, to) = (start.saturating_sub(3), (i + 3).min(sub.len()));
+            // A burst that wavers around the line is still one pop.
+            match pops.last_mut() {
+                Some((_, end)) if from <= *end => *end = to,
+                _ => pops.push((from, to)),
+            }
         }
     }
     pops
