@@ -59,15 +59,17 @@ impl Facts {
 
     /// The plan the tool would use by itself.
     pub fn plan(&self, a: &Audio) -> Plan {
+        let phone = phone_quality(&self.mono, a.rate);
         Plan {
             repair_clipping: self.clipped > 0,
             repair_clicks: !self.clicks.is_empty(),
             highpass_hz: 80.0,
             hum_hz: self.hum.clone(),
             isolate_db: 40.0,
-            isolate_model: Some(if phone_quality(&self.mono, a.rate) { Model::Phone } else { Model::Full }),
+            isolate_model: Some(if phone { Model::Phone } else { Model::Full }),
             noise_samples: quiet_spots(&self.level, &self.trace, self.floor),
-            echo_db: 12.0,
+            // Measured: helps full recordings made in rooms, costs phone-quality ones a little clarity.
+            echo_db: if phone { 0.0 } else { 12.0 },
             tone: 1.0,
             deess_db: 3.0,
             compress_ratio: 2.0,

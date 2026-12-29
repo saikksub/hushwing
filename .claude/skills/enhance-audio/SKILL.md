@@ -75,6 +75,7 @@ Leave out any you don't need. Filters always run in this order.
 ```
 
 - `isolate_model`: `"full"` for normal recordings, `"phone"` when the picture is empty above 4000 Hz. The tool picks this itself.
+- `echo_db`: `clean` turns this on for normal recordings and leaves it off for `"phone"` ones.
 - `tone` (0 to 1) measures the voice and moves its low, middle and high balance towards natural speech. Normal differences between people are left alone.
 - `loudness_lufs`: -16 suits podcasts, -14 suits online video.
 - `denoise_db` (10 to 18) is maths-only cleaning for steady noise. Use it with `isolate_db` 0 when the sound to keep is not a voice. It needs `noise_samples`: at least 0.15 s of background only.
