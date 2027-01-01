@@ -2,11 +2,25 @@
 
 Cleans voice recordings on your own computer. Claude decides what to do by looking at a picture of the sound; Hushwing does the work, in Rust.
 
+## Install
+
+macOS and Linux:
+
 ```sh
-cargo install --path .
+curl -fsSL https://raw.githubusercontent.com/saikksub/hushwing/HEAD/install.sh | sh
 ```
 
-Then open Claude Code in this folder and say: "enhance my-recording.m4a".
+Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/saikksub/hushwing/HEAD/install.ps1 | iex
+```
+
+This installs the program and its Claude Code skill for your user only. With Rust, you can instead run `cargo install --git https://github.com/saikksub/hushwing`.
+
+## Use
+
+Open Claude Code and say: "enhance my-recording.m4a".
 
 It also works alone: `hushwing clean my-recording.m4a clean.wav`
 
