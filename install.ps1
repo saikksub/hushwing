@@ -24,14 +24,6 @@
         New-Item -ItemType Directory -Force $dir | Out-Null
         Copy-Item "$tmp\new\*" $dir -Force
 
-        $skill = Join-Path $HOME '.claude\skills\enhance-audio\SKILL.md'
-        if ((Test-Path $skill) -and -not (Select-String -Path $skill -Pattern 'hushwing' -Quiet)) {
-            Write-Host "Kept your own enhance-audio skill. Hushwing's is in $dir\SKILL.md"
-        } else {
-            New-Item -ItemType Directory -Force (Split-Path $skill) | Out-Null
-            Copy-Item "$tmp\new\SKILL.md" $skill -Force
-        }
-
         $path = [Environment]::GetEnvironmentVariable('Path', 'User')
         if (($path -split ';') -notcontains $dir) {
             [Environment]::SetEnvironmentVariable('Path', (@($path, $dir) | Where-Object { $_ }) -join ';', 'User')
@@ -39,7 +31,6 @@
         if (($env:Path -split ';') -notcontains $dir) { $env:Path += ";$dir" }
         Write-Host "Installed $(& "$dir\hushwing.exe" --version) in $dir"
         Write-Host 'Try: hushwing clean recording.m4a clean.wav'
-        Write-Host 'Or open Claude Code in a new window and say: enhance recording.m4a'
     } finally {
         Remove-Item -Recurse -Force $tmp
     }

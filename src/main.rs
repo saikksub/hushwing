@@ -9,9 +9,10 @@ mod tests;
 use audio::Res;
 use std::{fs, path::Path};
 
-const HELP: &str = "hushwing: clean voice recordings with a plan written by Claude
+const HELP: &str = "hushwing: clean voice recordings on your own computer
 
   hushwing clean <audio> <out.wav>              do everything in one step
+         add --fuller to rebuild the highs of a dull recording, such as Bluetooth
   hushwing report <audio> <folder>              measure the file and draw its sound
   hushwing report <audio> <folder> <from> <to>  draw one part, in seconds, close up
          add --plan <plan.json> to see the voice trace with the plan's corrections
@@ -39,6 +40,10 @@ fn run() -> Res<()> {
         args.drain(i..i + 2);
     }
     let plan = plan.as_ref();
+    let fuller = args.first().is_some_and(|a| a == "clean") && args.iter().any(|a| a == "--fuller");
+    if fuller {
+        args.retain(|a| a != "--fuller");
+    }
     match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["report", input, dir] => report::write(&audio::load(Path::new(input))?, Path::new(dir), None, plan),
         ["report", input, dir, from, to] => {
@@ -50,15 +55,21 @@ fn run() -> Res<()> {
             let removed = outputs(input, out)?;
             let a = audio::load(input)?;
             let before = report::Facts::new(&a, None)?;
-            let plan = before.plan(&a);
+            let mut plan = before.plan(&a);
+            if fuller && before.lacks_highs(a.rate) {
+                plan.restore_hz = 8000.0;
+                println!("highs rebuilt: the sound above 8000 Hz is a guess");
+            } else if fuller {
+                println!("--fuller left out: it only suits recordings that stop near 8000 Hz, and this one does not");
+            }
             let (done, gone) = clean::render(a, &plan)?;
             audio::save(out, &done)?;
             audio::save(&removed, &gone)?;
             let after = report::Facts::new(&done, None)?;
             let (picture, used) = (out.with_extension("png"), out.with_extension("plan.json"));
-            report::compare(&before, &after, done.rate, &picture)?;
+            report::compare(&before, &after, gone.rate, done.rate, &picture)?;
             fs::write(&used, serde_json::to_string_pretty(&plan)?)?;
-            print!("{}", report::summary(&before, &after, &done, &gone, &plan));
+            print!("{}", report::summary(&before, &after, &gone, &plan));
             println!("picture: {}\nplan: {}\nremoved sound: {}", picture.display(), used.display(), removed.display());
             Ok(())
         }

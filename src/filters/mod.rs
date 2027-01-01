@@ -1,5 +1,5 @@
 //! Every filter the plan can use, one per file, each with its own tests.
-//! Claude chooses and combines them; it never writes signal code itself.
+//! The plan chooses and combines them.
 pub mod denoise;
 pub mod echo;
 pub mod eq;
@@ -8,6 +8,7 @@ pub mod level;
 pub mod pop;
 pub mod repair;
 pub mod resample;
+pub mod restore;
 pub mod stft;
 #[cfg(test)]
 pub mod testing;

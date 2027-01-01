@@ -48,23 +48,19 @@ main() {
     mv -f "$tmp/new/hushwing" "$bin/hushwing"
     cp "$tmp/new/LICENSE" "$tmp/new/THIRD-PARTY.txt" "$tmp/new/MODELS-LICENSE.txt" "$share/"
 
-    skill=$HOME/.claude/skills/enhance-audio/SKILL.md
-    if [ -e "$skill" ] && ! grep -q hushwing "$skill"; then
-        echo "Kept your own enhance-audio skill. Hushwing's is in $share/SKILL.md"
-        cp "$tmp/new/SKILL.md" "$share/"
-    else
-        mkdir -p "$(dirname "$skill")"
-        cp "$tmp/new/SKILL.md" "$skill"
-    fi
-
     echo "Installed $("$bin/hushwing" --version) in $bin"
+    echo "Try: hushwing clean recording.m4a clean.wav"
     case ":$PATH:" in
-        *":$bin:"*) ;;
-        *) echo "To use it by name, add this line to your shell settings (~/.zshrc or ~/.bashrc):
-  export PATH=\"\$HOME/.local/bin:\$PATH\"" ;;
+        *":$bin:"*) return ;;
     esac
-    echo "Try: hushwing clean recording.m4a clean.wav
-Or open Claude Code and say: enhance recording.m4a"
+    line='export PATH="$HOME/.local/bin:$PATH"'
+    case "${SHELL:-}" in
+        */zsh) rc=$HOME/.zshrc ;;
+        */bash) [ "$(uname -s)" = Darwin ] && rc=$HOME/.bash_profile || rc=$HOME/.bashrc ;;
+        *) echo "To use it by name, add $bin to your PATH" && return ;;
+    esac
+    grep -qsF "$line" "$rc" || printf '\n# Added by the Hushwing installer\n%s\n' "$line" >> "$rc"
+    echo "Open a new terminal window first, so it finds the command."
 }
 
 main

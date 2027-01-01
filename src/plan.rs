@@ -4,7 +4,7 @@ use crate::{
 };
 use serde::{Deserialize, Serialize};
 
-/// What Claude writes. Every step is off unless the plan turns it on.
+/// The settings for one recording. Every step is off unless the plan turns it on.
 #[derive(Deserialize, Serialize, Default, Clone)]
 #[serde(deny_unknown_fields, default)]
 pub struct Plan {
@@ -23,6 +23,8 @@ pub struct Plan {
     pub voice_fixes: Vec<Fix>,
     pub edits: Vec<Edit>,
     pub deess_db: f64,
+    /// Rebuild the voice above this pitch. 0 is off.
+    pub restore_hz: f64,
     pub tone: f64,
     pub clarity_db: f64,
     pub compress_ratio: f64,
@@ -78,6 +80,9 @@ impl Plan {
         range("denoise_db", self.denoise_db, 0.0, 40.0)?;
         range("voice_db", self.voice_db, 0.0, 20.0)?;
         range("deess_db", self.deess_db, 0.0, 12.0)?;
+        if self.restore_hz != 0.0 {
+            range("restore_hz", self.restore_hz, 3000.0, 16000.0)?;
+        }
         range("tone", self.tone, 0.0, 1.0)?;
         range("clarity_db", self.clarity_db, 0.0, 6.0)?;
         if self.compress_ratio != 0.0 {

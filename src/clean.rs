@@ -1,7 +1,7 @@
 //! Runs a plan: the filters, always in this order.
 use crate::{
     audio::{Audio, Res},
-    filters::{db, denoise, echo, eq, isolate, level, pop, repair, tone},
+    filters::{db, denoise, echo, eq, isolate, level, pop, repair, restore, tone},
     plan::Plan,
 };
 
@@ -44,6 +44,10 @@ pub fn render(mut a: Audio, p: &Plan) -> Res<(Audio, Audio)> {
     for (r, c) in removed.ch.iter_mut().zip(&a.ch) {
         r.iter_mut().zip(c).for_each(|(r, c)| *r -= c);
     }
+    if p.restore_hz > 0.0 {
+        restore::restore(&mut a, p.restore_hz)?;
+    }
+    let rate = a.rate as f64;
     if p.tone > 0.0 {
         tone::shape(&mut a, p.tone);
     }

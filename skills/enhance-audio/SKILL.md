@@ -7,9 +7,9 @@ description: Remove noise from a voice recording (WAV, MP3, M4A, FLAC) and make 
 
 You are the driver and `hushwing` is the car. Every filter is built in. You only choose settings; never write audio code. You cannot hear the file, so you judge by one picture and a few numbers.
 
-If `hushwing` is not on the PATH and you are in its source folder, use `cargo run --release --` in its place.
+If `hushwing` is not installed, ask the user to install it from https://github.com/saikksub/hushwing.
 
-Say this once, before you start: the recording stays on their computer, but measurements and a picture of the sound are sent to Claude.
+Say this once, before you start: the recording stays on their computer, but measurements and a picture of the sound are sent to the AI service they use.
 
 ## Usual path: one command
 
@@ -31,6 +31,7 @@ Edit `input-clean.plan.json`, then run `hushwing render input.wav input-clean.pl
 | It still sounds noisy to the user | raise `isolate_db` up to 100 |
 | The user still hears an echo | `"echo_db"` 16, `"echo_secs"` 0.4 to 0.6. More than that thins the voice |
 | Voice no longer sounds like the speaker | `"tone"` 0.5, or 0 to keep the original balance |
+| Picture nearly empty above 8000 Hz (Bluetooth, calls, old recordings) and the user wants a fuller, clearer sound | run step 1 again with `--fuller` at the end. Tell them the sound above that pitch is the computer's guess |
 | Flat line along the whole file | add its pitch to `hum_hz` |
 | "s" sounds harsh, or voice dull | `deess_db` up to 6, `clarity_db` up to 4 |
 
@@ -68,6 +69,7 @@ Leave out any you don't need. Filters always run in this order.
   "voice_fixes": [],
   "edits": [{"from": 5.94, "to": 6.18, "reduce_db": 60, "why": "bark"}],
   "deess_db": 3,
+  "restore_hz": 0,
   "tone": 1,
   "clarity_db": 0,
   "compress_ratio": 2,
@@ -78,6 +80,7 @@ Leave out any you don't need. Filters always run in this order.
 - `isolate_model`: `"full"` for normal recordings, `"phone"` when the picture is empty above 4000 Hz. The tool picks this itself.
 - `repair_pops` softens the thump of air from "p" and "b". `clean` turns it on only when it finds some.
 - `echo_db`: `clean` turns this on for normal recordings and leaves it off for `"phone"` ones.
+- `restore_hz` rebuilds the missing voice above this pitch and leaves everything below as recorded. Off unless you set it. Use 8000, never 4000: on `"phone"` recordings it lowers speech quality.
 - `tone` (0 to 1) measures the voice and moves its low, middle and high balance towards natural speech. Normal differences between people are left alone.
 - `loudness_lufs`: -16 suits podcasts, -14 suits online video.
 - `denoise_db` (10 to 18) is maths-only cleaning for steady noise. Use it with `isolate_db` 0 when the sound to keep is not a voice. It needs `noise_samples`: at least 0.15 s of background only.
