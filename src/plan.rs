@@ -1,6 +1,6 @@
 use crate::{
     audio::{Audio, Res},
-    filters::{isolate::Model, trace::{self, Fix}},
+    filters::{echo, isolate::Model, trace::{self, Fix}},
 };
 use serde::{Deserialize, Serialize};
 
@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 pub struct Plan {
     pub repair_clipping: bool,
     pub repair_clicks: bool,
+    pub repair_pops: bool,
     pub highpass_hz: f64,
     pub hum_hz: Vec<f64>,
     pub isolate_db: f64,
@@ -22,6 +23,7 @@ pub struct Plan {
     pub voice_fixes: Vec<Fix>,
     pub edits: Vec<Edit>,
     pub deess_db: f64,
+    pub tone: f64,
     pub clarity_db: f64,
     pub compress_ratio: f64,
     pub loudness_lufs: Option<f64>,
@@ -68,7 +70,7 @@ impl Plan {
         let nyq = a.rate as f64 / 2.0;
         range("highpass_hz", self.highpass_hz, 0.0, 300.0)?;
         range("echo_db", self.echo_db, 0.0, 20.0)?;
-        range("echo_secs", self.echo_secs.unwrap_or(0.5), 0.1, 3.0)?;
+        range("echo_secs", self.echo_secs.unwrap_or(echo::SECS), 0.1, 3.0)?;
         range("isolate_db", self.isolate_db, 0.0, 100.0)?;
         if self.isolate_db > 0.0 && self.isolate_model.is_none() {
             return Err("isolate_db needs isolate_model, \"full\" or \"phone\"".into());
@@ -76,6 +78,7 @@ impl Plan {
         range("denoise_db", self.denoise_db, 0.0, 40.0)?;
         range("voice_db", self.voice_db, 0.0, 20.0)?;
         range("deess_db", self.deess_db, 0.0, 12.0)?;
+        range("tone", self.tone, 0.0, 1.0)?;
         range("clarity_db", self.clarity_db, 0.0, 6.0)?;
         if self.compress_ratio != 0.0 {
             range("compress_ratio", self.compress_ratio, 1.0, 6.0)?;

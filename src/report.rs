@@ -1,6 +1,6 @@
 use crate::{
     audio::{Audio, Res},
-    filters::{denoise::fft_size, isolate::Model, level::loudness, repair, trace},
+    filters::{denoise::fft_size, isolate::Model, level::loudness, pop, repair, trace},
     plan::{Plan, Span},
 };
 use realfft::{RealFftPlanner, num_complex::Complex};
@@ -25,6 +25,7 @@ pub struct Facts {
     hum: Vec<f64>,
     clipped: usize,
     clicks: Vec<f64>,
+    pops: Vec<f64>,
 }
 
 impl Facts {
@@ -52,6 +53,7 @@ impl Facts {
             hum: hum(&mono, a.rate),
             clipped: a.ch.iter().map(|c| repair::clipped_runs(c).len()).sum(),
             clicks: a.ch.iter().flat_map(|c| repair::clicks(c, a.rate)).map(|(s, _)| r2(s as f64 / a.rate as f64)).collect(),
+            pops: pop::find(&mono, a.rate),
             mono,
             level,
         })
@@ -59,16 +61,20 @@ impl Facts {
 
     /// The plan the tool would use by itself.
     pub fn plan(&self, a: &Audio) -> Plan {
+        let phone = phone_quality(&self.mono, a.rate);
         Plan {
             repair_clipping: self.clipped > 0,
             repair_clicks: !self.clicks.is_empty(),
+            repair_pops: !self.pops.is_empty(),
             highpass_hz: 80.0,
             hum_hz: self.hum.clone(),
             isolate_db: 40.0,
-            isolate_model: Some(if phone_quality(&self.mono, a.rate) { Model::Phone } else { Model::Full }),
+            isolate_model: Some(if phone { Model::Phone } else { Model::Full }),
             noise_samples: quiet_spots(&self.level, &self.trace, self.floor),
+            // Measured: helps full recordings made in rooms, costs phone-quality ones a little clarity.
+            echo_db: if phone { 0.0 } else { 12.0 },
+            tone: 1.0,
             deess_db: 3.0,
-            clarity_db: 2.0,
             compress_ratio: 2.0,
             loudness_lufs: Some(-16.0),
             ..Default::default()
@@ -108,8 +114,8 @@ pub fn summary(before: &Facts, after: &Facts, done: &Audio, gone: &Audio, plan: 
     if !plan.hum_hz.is_empty() {
         out += &format!("hum removed: {:?} Hz\n", plan.hum_hz);
     }
-    if before.clipped + before.clicks.len() > 0 {
-        out += &format!("mended: {} clipped spots, {} clicks\n", before.clipped, before.clicks.len());
+    if before.clipped + before.clicks.len() + before.pops.len() > 0 {
+        out += &format!("mended: {} clipped spots, {} clicks, {} pops\n", before.clipped, before.clicks.len(), before.pops.len());
     }
     // The riskiest moments: speech where more sound was taken away than kept.
     let n = done.rate as usize / 4;
@@ -154,7 +160,7 @@ pub fn write(a: &Audio, dir: &Path, zoom: Option<(f64, f64)>, plan: Option<&Plan
     fs::create_dir_all(dir)?;
     let facts = Facts::new(a, plan)?;
     let start = facts.plan(a);
-    let Facts { mono, trace, level, floor, speech, hum, clipped, clicks } = facts;
+    let Facts { mono, trace, level, floor, speech, hum, clipped, clicks, pops } = facts;
     if let Some((from, to)) = zoom {
         for (name, lines) in [("zoom", &[][..]), ("zoom-voice", &trace)] {
             let file = dir.join(format!("{name}-{from}-{to}.png"));
@@ -184,6 +190,7 @@ pub fn write(a: &Audio, dir: &Path, zoom: Option<(f64, f64)>, plan: Option<&Plan
         "loudness_lufs": lufs.is_finite().then(|| r2(lufs)), "true_peak_db": r2(peak),
         "noise_floor_db": r2(floor), "speech_level_db": r2(speech),
         "clipped_spots": clipped, "click_count": clicks.len(), "click_times": &clicks[..clicks.len().min(50)],
+        "pop_times": &pops[..pops.len().min(50)],
         "hum_hz": hum, "pictures": pictures, "starting_plan": start,
     });
     let head = serde_json::to_string_pretty(&head)?;

@@ -14,6 +14,13 @@ pub fn highpass(f: f64, rate: f64) -> Biquad {
     biquad([(1.0 + c) / 2.0, -1.0 - c, (1.0 + c) / 2.0], [1.0 + al, -2.0 * c, 1.0 - al])
 }
 
+/// `q` is how sharp the edge is: 0.71 for one filter alone.
+pub fn lowpass(f: f64, q: f64, rate: f64) -> Biquad {
+    let (s, c) = (2.0 * PI * f / rate).sin_cos();
+    let al = s / (2.0 * q);
+    biquad([(1.0 - c) / 2.0, 1.0 - c, (1.0 - c) / 2.0], [1.0 + al, -2.0 * c, 1.0 - al])
+}
+
 pub fn notch(f: f64, rate: f64) -> Biquad {
     let (s, c) = (2.0 * PI * f / rate).sin_cos();
     let al = s * 2.0 / f; // 4 Hz wide at every harmonic, so little voice is lost
@@ -63,6 +70,17 @@ mod tests {
                 let q = highpass(f, rate as f64);
                 assert!(gain(q, rate, f / 4.0) < -40.0, "{rate} Hz, {f}");
                 assert!(gain(q, rate, f * 3.0).abs() < 0.3, "{rate} Hz, {f}");
+            }
+        }
+    }
+
+    #[test]
+    fn lowpass_keeps_only_the_deep_part() {
+        for rate in RATES {
+            for f in [65.0, 180.0, 1000.0] {
+                let q = lowpass(f, 0.71, rate as f64);
+                assert!(gain(q, rate, f / 3.0).abs() < 0.3, "{rate} Hz, {f}");
+                assert!(gain(q, rate, f * 3.0) < -35.0, "{rate} Hz, {f}");
             }
         }
     }

@@ -1,7 +1,7 @@
 //! Runs a plan: the filters, always in this order.
 use crate::{
     audio::{Audio, Res},
-    filters::{db, denoise, echo, eq, isolate, level, repair},
+    filters::{db, denoise, echo, eq, isolate, level, pop, repair, tone},
     plan::Plan,
 };
 
@@ -21,6 +21,9 @@ pub fn render(mut a: Audio, p: &Plan) -> Res<(Audio, Audio)> {
                 repair::bridge(c, s, e);
             }
         }
+        if p.repair_pops {
+            pop::soften(c, a.rate);
+        }
         for &h in &p.hum_hz {
             eq::zero_phase(c, eq::notch(h, rate));
         }
@@ -32,7 +35,7 @@ pub fn render(mut a: Audio, p: &Plan) -> Res<(Audio, Audio)> {
         isolate::isolate(&mut a, m, p.isolate_db)?;
     }
     if p.echo_db > 0.0 {
-        echo::reduce(&mut a, p.echo_db, p.echo_secs.unwrap_or(0.5));
+        echo::reduce(&mut a, p.echo_db, p.echo_secs.unwrap_or(echo::SECS));
     }
     if p.denoise_db > 0.0 || p.deess_db > 0.0 || !p.edits.is_empty() {
         denoise::spectral(&mut a, p)?;
@@ -40,6 +43,9 @@ pub fn render(mut a: Audio, p: &Plan) -> Res<(Audio, Audio)> {
     let mut removed = Audio { rate: a.rate, ch: original };
     for (r, c) in removed.ch.iter_mut().zip(&a.ch) {
         r.iter_mut().zip(c).for_each(|(r, c)| *r -= c);
+    }
+    if p.tone > 0.0 {
+        tone::shape(&mut a, p.tone);
     }
     if p.clarity_db > 0.0 {
         a.ch.iter_mut().for_each(|c| eq::zero_phase(c, eq::peak(3200.0, p.clarity_db / 2.0, rate)));

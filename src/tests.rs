@@ -129,9 +129,21 @@ fn bad_plans_are_refused() {
         r#"{"voice_db":10}"#,
         r#"{"isolate_db":40}"#,
         r#"{"echo_db":90}"#,
+        r#"{"tone":2}"#,
         r#"{"voice_fixes":[{"from":0,"to":1,"low_hz":300,"high_hz":200}]}"#,
         r#"{"noise_samples":[{"from":0,"to":0.05}],"denoise_db":10}"#,
     ] {
         assert!(render(mono(voice()), &plan(bad)).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn the_automatic_plan_fits_the_recording() {
+    for (rate, echo) in [(8000, 0.0), (48000, 12.0)] {
+        let x = add(&crate::filters::testing::voice(rate, 3.0), &noise(rate as usize * 3, 0.01));
+        let a = Audio { rate, ch: vec![x] };
+        let p = crate::report::Facts::new(&a, None).unwrap().plan(&a);
+        assert_eq!((p.echo_db, p.tone), (echo, 1.0), "{rate} Hz");
+        p.check(&a).unwrap();
     }
 }
