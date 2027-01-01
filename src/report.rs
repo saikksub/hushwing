@@ -1,6 +1,6 @@
 use crate::{
     audio::{Audio, Res},
-    filters::{denoise::fft_size, isolate::Model, level::loudness, pop, repair, trace},
+    filters::{denoise::fft_size, isolate::Model, level::loudness, pop, repair, resample::resample, trace},
     plan::{Plan, Span},
 };
 use realfft::{RealFftPlanner, num_complex::Complex};
@@ -81,6 +81,12 @@ impl Facts {
         }
     }
 
+    /// True when the recording stops near 8 kHz. Rebuilding a voice that has its highs would replace them with a guess.
+    pub fn lacks_highs(&self, rate: u32) -> bool {
+        // Measured: 20 studio recordings hold 5e-4 or more up there, dull phone recordings about 2e-4.
+        empty_above(&self.mono, rate, 8000.0, 3.2e-4) && !phone_quality(&self.mono, rate)
+    }
+
     pub fn gap(&self) -> f64 {
         self.speech - self.floor
     }
@@ -88,7 +94,12 @@ impl Facts {
 
 /// True when there is nothing useful above 4 kHz, even if the file claims a higher rate.
 fn phone_quality(x: &[f32], rate: u32) -> bool {
-    if rate <= 9000 {
+    empty_above(x, rate, 4000.0, 3e-5)
+}
+
+/// True when the loud moments hold less than this share of the voice's power above `limit` Hz.
+fn empty_above(x: &[f32], rate: u32, limit: f64, share: f64) -> bool {
+    if rate as f64 <= limit * 2.25 {
         return true;
     }
     let mut sp = Spectrum::new(fft_size(rate));
@@ -97,18 +108,18 @@ fn phone_quality(x: &[f32], rate: u32) -> bool {
     for i in 0..400 {
         let p = sp.power(x, x.len() * i / 400);
         low.push(p[(500.0 * hz) as usize..(3500.0 * hz) as usize].iter().sum::<f64>());
-        let top = ((7500.0 * hz) as usize).min(p.len());
-        high.push(p[(4400.0 * hz) as usize..top].iter().sum::<f64>());
+        let top = ((1.875 * limit * hz) as usize).min(p.len());
+        high.push(p[(1.1 * limit * hz) as usize..top].iter().sum::<f64>());
     }
     let loud = |v: &mut Vec<f64>| {
         v.sort_by(f64::total_cmp);
         v[380]
     };
-    loud(&mut high) < loud(&mut low) * 3e-5
+    loud(&mut high) < loud(&mut low) * share
 }
 
-/// What Claude reads after `clean`: a few lines instead of a full report.
-pub fn summary(before: &Facts, after: &Facts, done: &Audio, gone: &Audio, plan: &Plan) -> String {
+/// What `clean` prints: a few lines instead of a full report.
+pub fn summary(before: &Facts, after: &Facts, gone: &Audio, plan: &Plan) -> String {
     let mut out = format!("voice above background: {:.0} dB before, {:.0} dB after\n", before.gap(), after.gap());
     out += &format!("pauses with no voice: {:.0} dB before, {:.0} dB after\n", before.floor, after.floor);
     if !plan.hum_hz.is_empty() {
@@ -118,7 +129,7 @@ pub fn summary(before: &Facts, after: &Facts, done: &Audio, gone: &Audio, plan: 
         out += &format!("mended: {} clipped spots, {} clicks, {} pops\n", before.clipped, before.clicks.len(), before.pops.len());
     }
     // The riskiest moments: speech where more sound was taken away than kept.
-    let n = done.rate as usize / 4;
+    let n = gone.rate as usize / 4;
     let gone = gone.mono();
     let line = after.speech - 15.0;
     let mut risky: Vec<(f64, usize)> = (0..gone.len() / n)
@@ -141,9 +152,11 @@ pub fn summary(before: &Facts, after: &Facts, done: &Audio, gone: &Audio, plan: 
 }
 
 /// The whole file before and after, one above the other in a single picture.
-pub fn compare(before: &Facts, after: &Facts, rate: u32, file: &Path) -> Res<()> {
-    let end = before.mono.len() as f64 / rate as f64;
-    save(&[panel(&before.mono, rate, 0.0, end, W, 330, &[]), panel(&after.mono, rate, 0.0, end, W, 330, &[])], file)
+pub fn compare(before: &Facts, after: &Facts, from: u32, rate: u32, file: &Path) -> Res<()> {
+    let end = before.mono.len() as f64 / from as f64;
+    // Rebuilding the highs can raise the rate. Both pictures must reach the same pitch.
+    let old = resample(&before.mono, from, rate);
+    save(&[panel(&old, rate, 0.0, end, W, 330, &[]), panel(&after.mono, rate, 0.0, end, W, 330, &[])], file)
 }
 
 /// Writes report.json and spectrogram PNGs. With a range, writes only that part, zoomed.
@@ -194,7 +207,7 @@ pub fn write(a: &Audio, dir: &Path, zoom: Option<(f64, f64)>, plan: Option<&Plan
         "hum_hz": hum, "pictures": pictures, "starting_plan": start,
     });
     let head = serde_json::to_string_pretty(&head)?;
-    // One sound per line keeps the file short enough for Claude to read.
+    // One sound per line keeps the file short enough to read.
     let sounds: Vec<String> = sounds(&mono, a.rate, &level, floor, speech).iter().map(|s| format!("    {s}")).collect();
     let text = format!(
         "{},\n  \"sounds_columns\": [\"from\", \"to\", \"peak_db\", \"rise_db_in_20ms\", \"centre_hz\"],\n  \"sounds\": [\n{}\n  ]\n}}\n",

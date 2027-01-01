@@ -50,7 +50,7 @@ jobs:
       - name: Pack
         run: |
           mkdir pack dist
-          cp LICENSE THIRD-PARTY.txt .claude/skills/enhance-audio/SKILL.md pack/
+          cp LICENSE THIRD-PARTY.txt pack/
           cp models/LICENSE pack/MODELS-LICENSE.txt
           if [ "$RUNNER_OS" = Windows ]; then
             cp "target/$TARGET/release/hushwing.exe" pack/
@@ -65,7 +65,7 @@ jobs:
         if: runner.os != 'Windows'
         run: |
           HUSHWING_URL="file://$PWD/dist" sh ./install.sh
-          test -s ~/.claude/skills/enhance-audio/SKILL.md
+          test -x ~/.local/bin/hushwing
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Try the installer (Windows PowerShell)
         if: runner.os == 'Windows'
@@ -73,7 +73,6 @@ jobs:
         run: |
           $env:HUSHWING_URL = "$PWD\dist"
           Get-Content -Raw .\install.ps1 | Invoke-Expression
-          if (-not (Test-Path "$HOME\.claude\skills\enhance-audio\SKILL.md")) { throw 'no skill' }
           "$env:LOCALAPPDATA\Programs\hushwing" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
       - name: Clean a sound with the installed program
         run: |

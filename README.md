@@ -1,10 +1,10 @@
 # Hushwing
 
-Cleans voice recordings on your own computer. Claude decides what to do by looking at a picture of the sound; Hushwing does the work, in Rust.
+Cleans voice recordings on your own computer, with one command. It removes noise, hum, echo, clicks and pops, and evens out the tone and volume. Written in Rust.
 
 ## Install
 
-macOS and Linux:
+macOS and Linux, in Terminal:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/saikksub/hushwing/HEAD/install.sh | sh
@@ -16,20 +16,45 @@ Windows, in PowerShell:
 irm https://raw.githubusercontent.com/saikksub/hushwing/HEAD/install.ps1 | iex
 ```
 
-This installs the program and its Claude Code skill for your user only. With Rust, you can instead run `cargo install --git https://github.com/saikksub/hushwing`.
+Then open a new terminal window. It installs for your user only and needs no admin password. To update, run the same line again. With Rust, you can instead run `cargo install --git https://github.com/saikksub/hushwing`.
 
 ## Use
 
-Open Claude Code and say: "enhance my-recording.m4a".
+```sh
+hushwing clean my-recording.m4a clean.wav
+```
 
-It also works alone: `hushwing clean my-recording.m4a clean.wav`
+If the recording sounds dull, as from a Bluetooth microphone, add `--fuller` to rebuild the missing highs:
+
+```sh
+hushwing clean my-recording.m4a clean.wav --fuller
+```
 
 - Reads WAV, MP3, M4A and FLAC. Writes WAV. Never changes your original.
-- The recording stays on your computer. With Claude, measurements and a picture of the sound are sent to Claude.
-- Needs no graphics card and no internet connection of its own.
+- The recording stays on your computer, and no internet is needed.
+- Needs no graphics card.
+- Also saves a before and after picture, the settings it used, and the sound it removed.
 
-Run `hushwing help` for the commands. `.claude/skills/enhance-audio/SKILL.md` lists every setting.
+To change the settings, edit the `.plan.json` file and run `hushwing render my-recording.m4a clean.plan.json clean.wav`. Run `hushwing help` for all commands.
+
+## Optional: use it with Claude Code
+
+Install Hushwing first, then add its [skill file](https://github.com/saikksub/hushwing/blob/HEAD/skills/enhance-audio/SKILL.md).
+
+macOS and Linux:
+
+```sh
+curl -fsSL --create-dirs -o ~/.claude/skills/enhance-audio/SKILL.md https://raw.githubusercontent.com/saikksub/hushwing/HEAD/skills/enhance-audio/SKILL.md
+```
+
+Windows, in PowerShell:
+
+```powershell
+$d = "$HOME\.claude\skills\enhance-audio"; mkdir -Force $d | Out-Null; irm https://raw.githubusercontent.com/saikksub/hushwing/HEAD/skills/enhance-audio/SKILL.md -OutFile "$d\SKILL.md"
+```
+
+Open a new Claude Code window in the folder with your recording and say: "enhance my-recording.m4a". The recording stays on your computer, but measurements and a picture of the sound are sent to Claude.
 
 ## License
 
-MIT, see `LICENSE`. The voice isolation models are Apache-2.0, see `models/README.md`.
+MIT, see `LICENSE`. The voice models are Apache-2.0, see `models/README.md`.

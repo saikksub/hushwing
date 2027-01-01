@@ -138,6 +138,23 @@ fn bad_plans_are_refused() {
 }
 
 #[test]
+fn highs_are_rebuilt_only_where_they_are_missing() {
+    use crate::filters::resample::resample;
+    let full = add(&voice(), &noise(RATE as usize * 3, 0.02));
+    for (stops_at, want) in [(4000, false), (8000, true), (24000, false)] {
+        for rate in [2 * stops_at, RATE] {
+            let x = resample(&resample(&full, RATE, 2 * stops_at), 2 * stops_at, rate);
+            let facts = crate::report::Facts::new(&Audio { rate, ch: vec![x] }, None).unwrap();
+            assert_eq!(facts.lacks_highs(rate), want, "stops at {stops_at} Hz, rate {rate}");
+        }
+    }
+    // A little hiss up there is not a voice.
+    let hiss = add(&voice(), &noise(RATE as usize * 3, 0.0015));
+    let facts = crate::report::Facts::new(&Audio { rate: RATE, ch: vec![hiss] }, None).unwrap();
+    assert!(facts.lacks_highs(RATE));
+}
+
+#[test]
 fn the_automatic_plan_fits_the_recording() {
     for (rate, echo) in [(8000, 0.0), (48000, 12.0)] {
         let x = add(&crate::filters::testing::voice(rate, 3.0), &noise(rate as usize * 3, 0.01));

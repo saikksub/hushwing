@@ -9,7 +9,7 @@ const HIGH: f64 = 350.0;
 pub const LOWEST: f64 = 60.0;
 pub const HIGHEST: f64 = 500.0;
 
-/// Claude's correction to the automatic trace: the voice's lowest line is between
+/// The plan's correction to the automatic trace: the voice's lowest line is between
 /// low_hz and high_hz here, or there is no voice here at all.
 #[derive(Deserialize, Serialize, Clone)]
 #[serde(deny_unknown_fields)]

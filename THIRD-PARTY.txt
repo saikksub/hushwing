@@ -131,6 +131,9 @@ zmij 1.0.23  |  MIT  |  https://github.com/dtolnay/zmij
 
 Source code of the MPL-2.0 packages above is available, unmodified, at https://crates.io.
 The voice isolation models are DPDFNet-2 by Ceva, Apache-2.0: https://github.com/ceva-ip/DPDFNet
+The voice rebuilding model is LavaSR v2 by Yatharth Sharma, Apache-2.0: https://github.com/ysharma3501/LavaSR
+It was changed for Hushwing: converted to ONNX, joined into one file with fixed sizes, and stored in half precision.
+LavaSR is based on Vocos, MIT, Copyright (c) 2023 Charactr Inc.: https://github.com/gemelo-ai/vocos
 
 ------------------------------------------------------------------------------
 Used by: adler2

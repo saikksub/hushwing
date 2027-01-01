@@ -3,7 +3,7 @@ name = "hushwing"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
-description = "Cleans voice recordings by following a plan written by Claude"
+description = "Cleans voice recordings on your own computer"
 
 [dependencies]
 ebur128 = "0.1.11"

@@ -3,6 +3,11 @@ use std::f64::consts::PI;
 
 /// Windowed-sinc resampling.
 pub fn resample(x: &[f32], from: u32, to: u32) -> Vec<f32> {
+    with(x, from, to, 32.0, 0.97)
+}
+
+/// The same with a filter `reach` samples long that passes the share `pass` of the possible pitches.
+pub fn with(x: &[f32], from: u32, to: u32, reach: f64, pass: f64) -> Vec<f32> {
     if from == to {
         return x.to_vec();
     }
@@ -11,8 +16,8 @@ pub fn resample(x: &[f32], from: u32, to: u32) -> Vec<f32> {
         (a, b) = (b, a % b);
     }
     let (up, down) = (to as usize / a, from as usize / a);
-    let cut = (to as f64 / from as f64).min(1.0) * 0.97;
-    let half = (32.0 / cut).ceil() as isize;
+    let cut = (to as f64 / from as f64).min(1.0) * pass;
+    let half = (reach / cut).ceil() as isize;
     // One filter for each position an output sample can have between two input samples.
     let table: Vec<Vec<f32>> = (0..up)
         .map(|p| {
